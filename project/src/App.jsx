@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
 
 const SLIDES = {
   home: 0,
@@ -12,15 +14,21 @@ const SLIDES = {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSlide, setActiveSlide] = useState(0)
+  const [view, setView] = useState('home') // 'home' | 'login' | 'signup'
 
   useEffect(() => {
-    document.documentElement.classList.add('carousel-mode-active')
-    document.body.classList.add('carousel-mode-active')
+    if (view === 'home') {
+      document.documentElement.classList.add('carousel-mode-active')
+      document.body.classList.add('carousel-mode-active')
+    } else {
+      document.documentElement.classList.remove('carousel-mode-active')
+      document.body.classList.remove('carousel-mode-active')
+    }
     return () => {
       document.documentElement.classList.remove('carousel-mode-active')
       document.body.classList.remove('carousel-mode-active')
     }
-  }, [])
+  }, [view])
 
   const goToSlide = (index) => {
     setActiveSlide(index)
@@ -45,19 +53,36 @@ function App() {
     { name: 'Sunita Devi', location: 'Uttar Pradesh', quote: 'The pest detection saved my entire tomato crop. I recommend this to every farmer.', rating: 5 },
   ]
 
+  const isAuthView = view === 'login' || view === 'signup'
+
   return (
-    <div className="farmer-advisory carousel-mode">
-      {/* Floating particles */}
-      <div className="particles">
-        {[...Array(12)].map((_, i) => (
-          <div key={i} className="particle" style={{ '--i': i }}>🌱</div>
-        ))}
-      </div>
+    <div className={`farmer-advisory ${view === 'home' ? 'carousel-mode' : ''}`}>
+      {/* Animated background orbs - only on home */}
+      {view === 'home' && (
+        <>
+          {/* Indian farming theme - background image */}
+          <div className="bg-farming-theme" aria-hidden="true" />
+          <div className="animated-bg-orbs" aria-hidden="true">
+            <div className="orb orb-1" />
+            <div className="orb orb-2" />
+            <div className="orb orb-3" />
+            <div className="orb orb-4" />
+          </div>
+          <div className="particles">
+            {[...Array(12)].map((_, i) => (
+              <div key={i} className="particle" style={{ '--i': i }}>🌱</div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* Navigation */}
       <nav className="navbar scrolled">
         <div className="container nav-inner">
-          <button onClick={() => goToSlide(SLIDES.home)} className="logo">
+          <button
+            onClick={() => isAuthView ? setView('home') : goToSlide(SLIDES.home)}
+            className="logo"
+          >
             <span className="logo-icon">🌾</span>
             GenFarm
           </button>
@@ -70,7 +95,6 @@ function App() {
           >
             <span></span><span></span><span></span>
           </button>
-          {/* Backdrop when mobile menu is open */}
           {menuOpen && (
             <div
               className="nav-backdrop"
@@ -79,15 +103,32 @@ function App() {
             />
           )}
           <ul className={`nav-menu ${menuOpen ? 'open' : ''}`}>
-            <li><button type="button" onClick={() => goToSlide(SLIDES.home)} className={activeSlide === SLIDES.home ? 'active' : ''}>Home</button></li>
-            <li><button type="button" onClick={() => goToSlide(SLIDES.features)} className={activeSlide === SLIDES.features ? 'active' : ''}>Features</button></li>
-            <li><button type="button" onClick={() => goToSlide(SLIDES.howItWorks)} className={activeSlide === SLIDES.howItWorks ? 'active' : ''}>How it Works</button></li>
-            <li><button type="button" onClick={() => goToSlide(SLIDES.testimonials)} className={activeSlide === SLIDES.testimonials ? 'active' : ''}>Testimonials</button></li>
-            <li><button type="button" onClick={() => goToSlide(SLIDES.contact)} className={`btn-nav btn-animated ${activeSlide === SLIDES.contact ? 'active' : ''}`}>Get Started</button></li>
+            {isAuthView ? (
+              <>
+                <li><button type="button" onClick={() => { setView('home'); setMenuOpen(false); }}>Back to Home</button></li>
+                <li><button type="button" onClick={() => { setView(view === 'login' ? 'signup' : 'login'); setMenuOpen(false); }} className="btn-nav btn-animated">{view === 'login' ? 'Sign up' : 'Sign in'}</button></li>
+              </>
+            ) : (
+              <>
+                <li><button type="button" onClick={() => goToSlide(SLIDES.home)} className={activeSlide === SLIDES.home ? 'active' : ''}>Home</button></li>
+                <li><button type="button" onClick={() => goToSlide(SLIDES.features)} className={activeSlide === SLIDES.features ? 'active' : ''}>Features</button></li>
+                <li><button type="button" onClick={() => goToSlide(SLIDES.howItWorks)} className={activeSlide === SLIDES.howItWorks ? 'active' : ''}>How it Works</button></li>
+                <li><button type="button" onClick={() => goToSlide(SLIDES.testimonials)} className={activeSlide === SLIDES.testimonials ? 'active' : ''}>Testimonials</button></li>
+                <li><button type="button" onClick={() => { setView('signup'); setMenuOpen(false); }} className="btn-nav btn-animated">Get Started</button></li>
+                <li><button type="button" onClick={() => { setView('login'); setMenuOpen(false); }}>Login</button></li>
+                <li><button type="button" onClick={() => { setView('signup'); setMenuOpen(false); }}>Sign up</button></li>
+              </>
+            )}
           </ul>
         </div>
       </nav>
 
+      {/* Auth pages */}
+      {view === 'login' && <Login onBack={() => setView('home')} onSwitchToSignup={() => setView('signup')} onSuccess={() => setView('home')} />}
+      {view === 'signup' && <Signup onBack={() => setView('home')} onSwitchToLogin={() => setView('login')} onSuccess={() => setView('home')} />}
+
+      {view === 'home' && (
+      <>
       {/* Carousel container */}
       <div className="carousel-container">
         <div
@@ -111,7 +152,7 @@ function App() {
                 market prices, and pest detection—all in your pocket.
               </p>
               <div className="hero-cta">
-                <button onClick={() => goToSlide(SLIDES.contact)} className="btn-primary btn-animated">
+                <button onClick={() => setView('signup')} className="btn-primary btn-animated">
                   Start Free Trial
                   <span className="btn-arrow">→</span>
                 </button>
@@ -232,7 +273,7 @@ function App() {
             <div className="container cta-content">
               <h2>Ready to Transform Your Farming?</h2>
               <p>Join 50,000+ farmers already using AI to grow smarter.</p>
-              <form className="cta-form" onSubmit={(e) => e.preventDefault()}>
+              <form className="cta-form" onSubmit={(e) => { e.preventDefault(); setView('signup'); }}>
                 <input type="tel" placeholder="Enter your mobile number" required />
                 <button type="submit" className="btn-primary btn-animated">Get Started Free</button>
               </form>
@@ -253,6 +294,8 @@ function App() {
           />
         ))}
       </div>
+      </>
+      )}
     </div>
   )
 }
